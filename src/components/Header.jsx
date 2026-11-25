@@ -30,6 +30,14 @@ function Header() {
                             Xin chào, {user.full_name}
                         </Link>
 
+                        {user?.role === "admin" && (
+                            <button
+                                className="admin-access-button"
+                                onClick={() => navigate("/admin")}
+                            >
+                                Quản trị Admin
+                            </button>
+                        )}
                         <button
                             className="btn-outline"
                             onClick={handleLogout}

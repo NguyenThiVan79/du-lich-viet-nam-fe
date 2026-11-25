@@ -41,7 +41,9 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
-
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 function ProtectedRoute({ children }) {
     const { user, loading } = useAuth();
@@ -52,6 +54,24 @@ function ProtectedRoute({ children }) {
 
     if (!user) {
         return <Navigate to="/login" replace />;
+    }
+
+    return children;
+}
+
+function AdminRoute({ children }) {
+    const { user, loading } = useAuth();
+
+    if (loading) {
+        return <p className="loading">Đang tải...</p>;
+    }
+
+    if (!user) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (user.role !== "admin") {
+        return <Navigate to="/" replace />;
     }
 
     return children;
@@ -73,6 +93,10 @@ function AppContent() {
 
             <Route path="/register" element={<Register />} />
 
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+
+            <Route path="/reset-password" element={<ResetPassword />} />
+
             <Route
                 path="/profile"
                 element={
@@ -82,7 +106,17 @@ function AppContent() {
                 }
             />
 
+            <Route
+                path="/admin"
+                element={
+                    <AdminRoute>
+                        <AdminDashboard />
+                    </AdminRoute>
+                }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
+
+
         </Routes>
     );
 }

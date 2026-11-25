@@ -17,8 +17,13 @@ function Login() {
         setLoading(true);
 
         try {
-            await login(email, password);
-            navigate("/");
+            const response = await login(email, password);
+
+            if (response.user.role === "admin") {
+                navigate("/admin");
+            } else {
+                navigate("/");
+            }
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
@@ -61,7 +66,18 @@ function Login() {
                         placeholder="Nhập email"
                     />
 
-                    <label>Mật khẩu</label>
+
+                    <div className="password-label-row">
+                        <label>Mật khẩu</label>
+
+                        <Link
+                            to="/forgot-password"
+                            className="forgot-password-link"
+                        >
+                            Quên mật khẩu?
+                        </Link>
+                    </div>
+
                     <input
                         type="password"
                         value={password}
