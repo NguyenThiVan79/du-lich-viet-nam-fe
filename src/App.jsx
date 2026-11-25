@@ -44,6 +44,7 @@ import Profile from "./pages/Profile";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import DestinationManagement from "./pages/admin/DestinationManagement";
 
 function ProtectedRoute({ children }) {
     const { user, loading } = useAuth();
@@ -111,6 +112,14 @@ function AppContent() {
                 element={
                     <AdminRoute>
                         <AdminDashboard />
+                    </AdminRoute>
+                }
+            />
+            <Route
+                path="/admin/destinations"
+                element={
+                    <AdminRoute>
+                        <DestinationManagement />
                     </AdminRoute>
                 }
             />

@@ -1,0 +1,625 @@
+
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../../services/api";
+import "./DestinationManagement.css";
+
+const initialForm = {
+    category_id: "",
+    province_id: "",
+    name: "",
+    slug: "",
+    address: "",
+    description: "",
+    content: "",
+    image: "",
+    is_featured: false,
+};
+
+function createSlug(value) {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+}
+
+function getErrorMessage(error) {
+    const detail = error.response?.data?.detail;
+
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+        return detail.map((item) => item.msg).join(", ");
+    }
+
+    return "Đã xảy ra lỗi. Vui lòng thử lại.";
+}
+
+function DestinationManagement() {
+    const [destinations, setDestinations] = useState([]);
+    const [categories, setCategories] = useState([]);
+    const [provinces, setProvinces] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState("");
+    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
+
+    const [showForm, setShowForm] = useState(false);
+    const [editingId, setEditingId] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [form, setForm] = useState(initialForm);
+
+    const fetchData = async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+            const [destinationRes, categoryRes, provinceRes] =
+                await Promise.all([
+                    api.get("/admin/destinations"),
+                    api.get("/categories"),
+                    api.get("/provinces"),
+                ]);
+
+            setDestinations(destinationRes.data);
+            setCategories(categoryRes.data);
+            setProvinces(provinceRes.data);
+        } catch (err) {
+            console.error("Lỗi tải dữ liệu quản lý địa điểm:", err);
+            setError(getErrorMessage(err));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const filteredDestinations = destinations.filter((place) =>
+        place.name.toLowerCase().includes(search.toLowerCase().trim())
+    );
+
+    const openAddForm = () => {
+        setEditingId(null);
+        setForm(initialForm);
+        setMessage("");
+        setError("");
+        setShowForm(true);
+    };
+
+    const openEditForm = (place) => {
+        setEditingId(place.id);
+        setForm({
+            category_id: String(place.category_id),
+            province_id: String(place.province_id),
+            name: place.name || "",
+            slug: place.slug || "",
+            address: place.address || "",
+            description: place.description || "",
+            content: place.content || "",
+            image: place.image || "",
+            is_featured: place.is_featured || false,
+            is_active: place.is_active,
+        });
+        setMessage("");
+        setError("");
+        setShowForm(true);
+    };
+
+    const handleNameChange = (value) => {
+        setForm((previous) => ({
+            ...previous,
+            name: value,
+            slug: editingId
+                ? previous.slug
+                : createSlug(value),
+        }));
+    };
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        setError("");
+        setMessage("");
+
+        const payload = {
+            category_id: Number(form.category_id),
+            province_id: Number(form.province_id),
+            name: form.name.trim(),
+            slug: form.slug.trim(),
+            address: form.address.trim() || null,
+            description: form.description.trim() || null,
+            content: form.content.trim() || null,
+            image: form.image.trim() || null,
+            is_featured: form.is_featured,
+        };
+
+        if (editingId !== null) {
+            payload.is_active = form.is_active;
+        }
+
+        try {
+            if (editingId !== null) {
+                await api.put(
+                    `/admin/destinations/${editingId}`,
+                    payload
+                );
+                setMessage("Cập nhật địa điểm thành công!");
+            } else {
+                await api.post("/admin/destinations", payload);
+                setMessage("Thêm địa điểm thành công!");
+            }
+
+            setShowForm(false);
+            setForm(initialForm);
+            setEditingId(null);
+            await fetchData();
+        } catch (err) {
+            console.error("Lỗi lưu địa điểm:", err);
+            setError(getErrorMessage(err));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleToggleActive = async (place) => {
+        const action = place.is_active ? "ẩn" : "khôi phục";
+
+        const confirmed = window.confirm(
+            `Bạn có chắc chắn muốn ${action} địa điểm "${place.name}" không?`
+        );
+
+        if (!confirmed) return;
+
+        setError("");
+        setMessage("");
+
+        try {
+            if (place.is_active) {
+                await api.delete(`/admin/destinations/${place.id}`);
+                setMessage("Đã ẩn địa điểm khỏi trang chủ.");
+            } else {
+                await api.put(`/admin/destinations/${place.id}`, {
+                    is_active: true,
+                });
+                setMessage("Đã khôi phục địa điểm.");
+            }
+
+            await fetchData();
+        } catch (err) {
+            console.error("Lỗi thay đổi trạng thái địa điểm:", err);
+            setError(getErrorMessage(err));
+        }
+    };
+
+    const getCategoryName = (categoryId) => {
+        return categories.find(
+            (item) => item.id === categoryId
+        )?.name || `Danh mục #${categoryId}`;
+    };
+
+    const getProvinceName = (provinceId) => {
+        return provinces.find(
+            (item) => item.id === provinceId
+        )?.name || `Tỉnh/thành #${provinceId}`;
+    };
+
+    return (
+        <div className="destination-management">
+            <header className="management-header">
+                <div>
+                    <h2>DU LỊCH VIỆT NAM</h2>
+                    <span>KHU VỰC QUẢN TRỊ</span>
+                </div>
+
+                <Link to="/admin" className="back-admin">
+                    ← Trang quản trị
+                </Link>
+            </header>
+
+            <main className="management-main">
+                <div className="management-title">
+                    <div>
+                        <p className="management-subtitle">
+                            QUẢN LÝ NỘI DUNG
+                        </p>
+                        <h1>Quản lý địa điểm du lịch</h1>
+                        <p>
+                            Thêm, chỉnh sửa và quản lý các địa điểm
+                            du lịch trên website.
+                        </p>
+                    </div>
+
+                    <button
+                        className="add-destination-btn"
+                        onClick={openAddForm}
+                    >
+                        + Thêm địa điểm
+                    </button>
+                </div>
+
+                {message && (
+                    <div className="management-message success">
+                        {message}
+                    </div>
+                )}
+
+                {error && (
+                    <div className="management-message error">
+                        {error}
+                    </div>
+                )}
+
+                <section className="destination-panel">
+                    <div className="destination-toolbar">
+                        <div>
+                            <h3>Danh sách địa điểm</h3>
+                            <span>
+                                Tổng số: {destinations.length} địa điểm
+                            </span>
+                        </div>
+
+                        <input
+                            type="text"
+                            placeholder="Tìm kiếm theo tên địa điểm..."
+                            value={search}
+                            onChange={(event) =>
+                                setSearch(event.target.value)
+                            }
+                        />
+                    </div>
+
+                    {loading ? (
+                        <p className="management-loading">
+                            Đang tải dữ liệu...
+                        </p>
+                    ) : (
+                        <div className="destination-table-wrapper">
+                            <table className="destination-table">
+                                <thead>
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>Địa điểm</th>
+                                        <th>Danh mục</th>
+                                        <th>Tỉnh/thành</th>
+                                        <th>Trạng thái</th>
+                                        <th>Thao tác</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {filteredDestinations.length > 0 ? (
+                                        filteredDestinations.map(
+                                            (place, index) => (
+                                                <tr key={place.id}>
+                                                    <td>{index + 1}</td>
+
+                                                    <td>
+                                                        <div className="destination-name-cell">
+                                                            {place.image ? (
+                                                                <img
+                                                                    src={place.image}
+                                                                    alt={place.name}
+                                                                />
+                                                            ) : (
+                                                                <div className="destination-no-image">
+                                                                    Ảnh
+                                                                </div>
+                                                            )}
+
+                                                            <div>
+                                                                <strong>
+                                                                    {place.name}
+                                                                </strong>
+                                                                <small>
+                                                                    {place.slug}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        {getCategoryName(
+                                                            place.category_id
+                                                        )}
+                                                    </td>
+
+                                                    <td>
+                                                        {getProvinceName(
+                                                            place.province_id
+                                                        )}
+                                                    </td>
+
+                                                    <td>
+                                                        <span
+                                                            className={
+                                                                place.is_active
+                                                                    ? "status-active"
+                                                                    : "status-hidden"
+                                                            }
+                                                        >
+                                                            {place.is_active
+                                                                ? "Đang hiển thị"
+                                                                : "Đã ẩn"}
+                                                        </span>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="destination-actions">
+                                                            <button
+                                                                className="edit-btn"
+                                                                onClick={() =>
+                                                                    openEditForm(place)
+                                                                }
+                                                            >
+                                                                Sửa
+                                                            </button>
+
+                                                            <button
+                                                                className={
+                                                                    place.is_active
+                                                                        ? "hide-btn"
+                                                                        : "restore-btn"
+                                                                }
+                                                                onClick={() =>
+                                                                    handleToggleActive(place)
+                                                                }
+                                                            >
+                                                                {place.is_active
+                                                                    ? "Ẩn"
+                                                                    : "Khôi phục"}
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        )
+                                    ) : (
+                                        <tr>
+                                            <td
+                                                colSpan="6"
+                                                className="empty-destinations"
+                                            >
+                                                Không tìm thấy địa điểm nào.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                {showForm && (
+                    <div className="destination-modal-overlay">
+                        <div className="destination-modal">
+                            <div className="destination-modal-header">
+                                <h2>
+                                    {editingId !== null
+                                        ? "Chỉnh sửa địa điểm"
+                                        : "Thêm địa điểm mới"}
+                                </h2>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowForm(false)}
+                                    className="close-modal-btn"
+                                >
+                                    ×
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleSubmit}>
+                                <div className="destination-form-grid">
+                                    <label>
+                                        Tên địa điểm *
+                                        <input
+                                            required
+                                            maxLength="200"
+                                            value={form.name}
+                                            onChange={(event) =>
+                                                handleNameChange(
+                                                    event.target.value
+                                                )
+                                            }
+                                            placeholder="Ví dụ: Vịnh Hạ Long"
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Đường dẫn (slug) *
+                                        <input
+                                            required
+                                            maxLength="220"
+                                            value={form.slug}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    slug: createSlug(
+                                                        event.target.value
+                                                    ),
+                                                })
+                                            }
+                                            placeholder="vinh-ha-long"
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Danh mục *
+                                        <select
+                                            required
+                                            value={form.category_id}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    category_id: event.target.value,
+                                                })
+                                            }
+                                        >
+                                            <option value="">
+                                                -- Chọn danh mục --
+                                            </option>
+                                            {categories.map((category) => (
+                                                <option
+                                                    key={category.id}
+                                                    value={category.id}
+                                                >
+                                                    {category.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label>
+                                        Tỉnh/thành phố *
+                                        <select
+                                            required
+                                            value={form.province_id}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    province_id: event.target.value,
+                                                })
+                                            }
+                                        >
+                                            <option value="">
+                                                -- Chọn tỉnh/thành --
+                                            </option>
+                                            {provinces.map((province) => (
+                                                <option
+                                                    key={province.id}
+                                                    value={province.id}
+                                                >
+                                                    {province.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label className="form-full-width">
+                                        Địa chỉ
+                                        <input
+                                            value={form.address}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    address: event.target.value,
+                                                })
+                                            }
+                                            placeholder="Nhập địa chỉ cụ thể"
+                                        />
+                                    </label>
+
+                                    <label className="form-full-width">
+                                        Đường dẫn hình ảnh
+                                        <input
+                                            value={form.image}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    image: event.target.value,
+                                                })
+                                            }
+                                            placeholder="https://..."
+                                        />
+                                    </label>
+
+                                    <label className="form-full-width">
+                                        Mô tả ngắn
+                                        <textarea
+                                            rows="3"
+                                            value={form.description}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    description: event.target.value,
+                                                })
+                                            }
+                                            placeholder="Nhập mô tả ngắn về địa điểm"
+                                        />
+                                    </label>
+
+                                    <label className="form-full-width">
+                                        Nội dung chi tiết
+                                        <textarea
+                                            rows="5"
+                                            value={form.content}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    content: event.target.value,
+                                                })
+                                            }
+                                            placeholder="Nhập nội dung giới thiệu chi tiết"
+                                        />
+                                    </label>
+
+                                    <label className="featured-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.is_featured}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    is_featured: event.target.checked,
+                                                })
+                                            }
+                                        />
+                                        Địa điểm nổi bật
+                                    </label>
+
+                                    {editingId !== null && (
+                                        <label className="featured-checkbox">
+                                            <input
+                                                type="checkbox"
+                                                checked={form.is_active}
+                                                onChange={(event) =>
+                                                    setForm({
+                                                        ...form,
+                                                        is_active: event.target.checked,
+                                                    })
+                                                }
+                                            />
+                                            Hiển thị trên trang chủ
+                                        </label>
+                                    )}
+                                </div>
+
+                                <div className="destination-form-actions">
+                                    <button
+                                        type="button"
+                                        className="cancel-form-btn"
+                                        onClick={() => setShowForm(false)}
+                                        disabled={saving}
+                                    >
+                                        Hủy
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        className="save-form-btn"
+                                        disabled={saving}
+                                    >
+                                        {saving
+                                            ? "Đang lưu..."
+                                            : editingId !== null
+                                                ? "Lưu thay đổi"
+                                                : "Thêm địa điểm"}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+}
+
+export default DestinationManagement;

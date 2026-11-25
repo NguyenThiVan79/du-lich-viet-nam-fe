@@ -58,10 +58,18 @@ function AdminDashboard() {
                     gap: "20px",
                     marginTop: "30px"
                 }}>
-                    <div className="admin-card">
+                    <Link
+                        to="/admin/destinations"
+                        className="admin-card"
+                        style={{
+                            textDecoration: "none",
+                            color: "inherit",
+                            display: "block"
+                        }}
+                    >
                         <h3>Quản lý địa điểm</h3>
                         <p>Thêm, sửa và quản lý địa điểm du lịch.</p>
-                    </div>
+                    </Link>
 
                     <div className="admin-card">
                         <h3>Quản lý danh mục</h3>
