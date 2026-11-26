@@ -1,31 +1,4 @@
-
-// import { useEffect, useState } from "react";
-// import api from "./services/api";
-
-// function App() {
-//     const [message, setMessage] = useState("");
-
-//     useEffect(() => {
-//         api.get("/api/hello")
-//             .then((response) => {
-//                 setMessage(response.data);
-//             })
-//             .catch((error) => {
-//                 console.error("Lỗi gọi API:", error);
-//                 setMessage("Không thể kết nối Backend");
-//             });
-//     }, []);
-
-//     return (
-//         <div>
-//             <h1>Website Du Lịch Việt Nam</h1>
-//             <h2>Response từ Backend:</h2>
-//             <p>{message}</p>
-//         </div>
-//     );
-// }
-
-// export default App;
+// /
 import {
     BrowserRouter,
     Routes,
@@ -45,6 +18,9 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import DestinationManagement from "./pages/admin/DestinationManagement";
+import CategoryManagement from "./pages/admin/CategoryManagement";
+import UserManagement from "./pages/admin/UserManagement";
+import Statistics from "./pages/admin/Statistics";
 
 function ProtectedRoute({ children }) {
     const { user, loading } = useAuth();
@@ -120,6 +96,30 @@ function AppContent() {
                 element={
                     <AdminRoute>
                         <DestinationManagement />
+                    </AdminRoute>
+                }
+            />
+            <Route
+                path="/admin/categories"
+                element={
+                    <AdminRoute>
+                        <CategoryManagement />
+                    </AdminRoute>
+                }
+            />
+            <Route
+                path="/admin/users"
+                element={
+                    <AdminRoute>
+                        <UserManagement />
+                    </AdminRoute>
+                }
+            />
+            <Route
+                path="/admin/statistics"
+                element={
+                    <AdminRoute>
+                        <Statistics />
                     </AdminRoute>
                 }
             />

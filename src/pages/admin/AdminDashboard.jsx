@@ -71,20 +71,44 @@ function AdminDashboard() {
                         <p>Thêm, sửa và quản lý địa điểm du lịch.</p>
                     </Link>
 
-                    <div className="admin-card">
+                    <Link
+                        to="/admin/categories"
+                        className="admin-card"
+                        style={{
+                            textDecoration: "none",
+                            color: "inherit",
+                            display: "block"
+                        }}
+                    >
                         <h3>Quản lý danh mục</h3>
                         <p>Quản lý các danh mục du lịch.</p>
-                    </div>
+                    </Link>
 
-                    <div className="admin-card">
+                    <Link
+                        to="/admin/users"
+                        className="admin-card"
+                        style={{
+                            display: "block",
+                            textDecoration: "none",
+                            color: "inherit"
+                        }}
+                    >
                         <h3>Quản lý người dùng</h3>
-                        <p>Xem và quản lý tài khoản người dùng.</p>
-                    </div>
+                        <p>Xem danh sách, tìm kiếm và quản lý tài khoản người dùng.</p>
+                    </Link>
 
-                    <div className="admin-card">
-                        <h3>Thống kê</h3>
-                        <p>Theo dõi dữ liệu hoạt động website.</p>
-                    </div>
+                  <Link
+                    to="/admin/statistics"
+                    className="admin-card"
+                    style={{
+                        display: "block",
+                        textDecoration: "none",
+                        color: "inherit"
+                    }}
+                >
+                    <h3>Thống kê</h3>
+                    <p>Theo dõi dữ liệu hoạt động website.</p>
+                </Link>
                 </div>
 
                 <Link
