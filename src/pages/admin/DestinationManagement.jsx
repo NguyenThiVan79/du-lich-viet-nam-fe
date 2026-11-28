@@ -1,8 +1,24 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
+
+async function loadDestinationData(signal) {
+    const [destinationRes, categoryRes, provinceRes] = await Promise.all([
+        api.get("/admin/destinations", { signal }),
+        api.get("/admin/categories", { signal }),
+        api.get("/provinces", { signal }),
+    ]);
+
+    return {
+        destinations: destinationRes.data,
+        categories: categoryRes.data,
+        provinces: provinceRes.data,
+    };
+}
 
 const initialForm = {
     category_id: "",
@@ -28,58 +44,20 @@ function createSlug(value) {
         .replace(/^-+|-+$/g, "");
 }
 
-function getErrorMessage(error) {
-    const detail = error.response?.data?.detail;
-
-    if (typeof detail === "string") return detail;
-    if (Array.isArray(detail)) {
-        return detail.map((item) => item.msg).join(", ");
-    }
-
-    return "Đã xảy ra lỗi. Vui lòng thử lại.";
-}
-
 function DestinationManagement() {
-    const [destinations, setDestinations] = useState([]);
-    const [categories, setCategories] = useState([]);
-    const [provinces, setProvinces] = useState([]);
-
-    const [loading, setLoading] = useState(true);
+    const { data, loading, error, setError, reload: fetchData } = useAsyncResource(loadDestinationData, {
+        destinations: [], categories: [], provinces: [],
+    });
+    const { destinations, categories, provinces } = data;
     const [search, setSearch] = useState("");
     const [message, setMessage] = useState("");
-    const [error, setError] = useState("");
 
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState(initialForm);
 
-    const fetchData = async () => {
-        setLoading(true);
-        setError("");
-
-        try {
-            const [destinationRes, categoryRes, provinceRes] =
-                await Promise.all([
-                    api.get("/admin/destinations"),
-                    api.get("/categories"),
-                    api.get("/provinces"),
-                ]);
-
-            setDestinations(destinationRes.data);
-            setCategories(categoryRes.data);
-            setProvinces(provinceRes.data);
-        } catch (err) {
-            console.error("Lỗi tải dữ liệu quản lý địa điểm:", err);
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, []);
+    const [updatingId, setUpdatingId] = useState(null);
 
     const filteredDestinations = destinations.filter((place) =>
         place.name.toLowerCase().includes(search.toLowerCase().trim())
@@ -124,6 +102,7 @@ function DestinationManagement() {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        if (saving || updatingId !== null) return;
         setSaving(true);
         setError("");
         setMessage("");
@@ -169,6 +148,7 @@ function DestinationManagement() {
     };
 
     const handleToggleActive = async (place) => {
+        if (updatingId !== null || saving) return;
         const action = place.is_active ? "ẩn" : "khôi phục";
 
         const confirmed = window.confirm(
@@ -177,6 +157,7 @@ function DestinationManagement() {
 
         if (!confirmed) return;
 
+        setUpdatingId(place.id);
         setError("");
         setMessage("");
 
@@ -188,15 +169,23 @@ function DestinationManagement() {
                 await api.put(`/admin/destinations/${place.id}`, {
                     is_active: true,
                 });
-                setMessage("Đã khôi phục địa điểm.");
+                setMessage(isCategoryActive(place.category_id)
+                    ? "Đã khôi phục địa điểm."
+                    : "Đã khôi phục địa điểm. Địa điểm sẽ hiển thị công khai khi danh mục được khôi phục.");
             }
 
             await fetchData();
         } catch (err) {
             console.error("Lỗi thay đổi trạng thái địa điểm:", err);
             setError(getErrorMessage(err));
+        } finally {
+            setUpdatingId(null);
         }
     };
+
+    const isCategoryActive = (categoryId) => categories.some(
+        (category) => category.id === categoryId && category.is_active
+    );
 
     const getCategoryName = (categoryId) => {
         return categories.find(
@@ -239,6 +228,7 @@ function DestinationManagement() {
                     <button
                         className="add-destination-btn"
                         onClick={openAddForm}
+                        disabled={saving || updatingId !== null || loading}
                     >
                         + Thêm địa điểm
                     </button>
@@ -339,13 +329,13 @@ function DestinationManagement() {
                                                     <td>
                                                         <span
                                                             className={
-                                                                place.is_active
+                                                                place.is_active && isCategoryActive(place.category_id)
                                                                     ? "status-active"
                                                                     : "status-hidden"
                                                             }
                                                         >
                                                             {place.is_active
-                                                                ? "Đang hiển thị"
+                                                                ? (isCategoryActive(place.category_id) ? "Đang hiển thị" : "Ẩn theo danh mục")
                                                                 : "Đã ẩn"}
                                                         </span>
                                                     </td>
@@ -354,6 +344,7 @@ function DestinationManagement() {
                                                         <div className="destination-actions">
                                                             <button
                                                                 className="edit-btn"
+                                                                disabled={saving || updatingId !== null}
                                                                 onClick={() =>
                                                                     openEditForm(place)
                                                                 }
@@ -367,9 +358,8 @@ function DestinationManagement() {
                                                                         ? "hide-btn"
                                                                         : "restore-btn"
                                                                 }
-                                                                onClick={() =>
-                                                                    handleToggleActive(place)
-                                                                }
+                                                                onClick={() => handleToggleActive(place)}
+                                                                disabled={saving || updatingId !== null}
                                                             >
                                                                 {place.is_active
                                                                     ? "Ẩn"
@@ -409,6 +399,7 @@ function DestinationManagement() {
                                 <button
                                     type="button"
                                     onClick={() => setShowForm(false)}
+                                    disabled={saving}
                                     className="close-modal-btn"
                                 >
                                     ×
@@ -470,7 +461,7 @@ function DestinationManagement() {
                                                     key={category.id}
                                                     value={category.id}
                                                 >
-                                                    {category.name}
+                                                    {category.name}{category.is_active ? "" : " (đã ẩn)"}
                                                 </option>
                                             ))}
                                         </select>
@@ -596,7 +587,7 @@ function DestinationManagement() {
                                         type="button"
                                         className="cancel-form-btn"
                                         onClick={() => setShowForm(false)}
-                                        disabled={saving}
+                                        disabled={saving || updatingId !== null}
                                     >
                                         Hủy
                                     </button>
@@ -604,7 +595,7 @@ function DestinationManagement() {
                                     <button
                                         type="submit"
                                         className="save-form-btn"
-                                        disabled={saving}
+                                        disabled={saving || updatingId !== null}
                                     >
                                         {saving
                                             ? "Đang lưu..."

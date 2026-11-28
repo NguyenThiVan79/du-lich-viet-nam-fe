@@ -1,8 +1,15 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
+
+async function loadCategories(signal) {
+    const response = await api.get("/admin/categories", { signal });
+    return response.data;
+}
 
 const initialForm = {
     name: "",
@@ -24,50 +31,17 @@ function createSlug(value) {
         .replace(/^-+|-+$/g, "");
 }
 
-function getErrorMessage(error) {
-    const detail = error.response?.data?.detail;
-
-    if (typeof detail === "string") return detail;
-
-    if (Array.isArray(detail)) {
-        return detail.map((item) => item.msg).join(", ");
-    }
-
-    return "Đã xảy ra lỗi. Vui lòng thử lại.";
-}
-
 function CategoryManagement() {
-    const [categories, setCategories] = useState([]);
-
-    const [loading, setLoading] = useState(true);
+    const { data: categories, loading, error, setError, reload: fetchCategories } = useAsyncResource(loadCategories, []);
     const [search, setSearch] = useState("");
     const [message, setMessage] = useState("");
-    const [error, setError] = useState("");
 
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState(initialForm);
 
-    // Lấy danh sách tất cả danh mục
-    const fetchCategories = async () => {
-        setLoading(true);
-        setError("");
-
-        try {
-            const response = await api.get("/admin/categories");
-            setCategories(response.data);
-        } catch (err) {
-            console.error("Lỗi tải danh sách danh mục:", err);
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchCategories();
-    }, []);
+    const [updatingId, setUpdatingId] = useState(null);
 
     // Tìm kiếm danh mục
     const filteredCategories = categories.filter((category) =>
@@ -114,6 +88,7 @@ function CategoryManagement() {
     // Thêm hoặc cập nhật danh mục
     const handleSubmit = async (event) => {
         event.preventDefault();
+        if (saving || updatingId !== null) return;
 
         setSaving(true);
         setError("");
@@ -159,6 +134,7 @@ function CategoryManagement() {
 
     // Ẩn hoặc khôi phục danh mục
     const handleToggleActive = async (category) => {
+        if (updatingId !== null || saving) return;
         const action = category.is_active ? "ẩn" : "khôi phục";
 
         const confirmed = window.confirm(
@@ -167,6 +143,7 @@ function CategoryManagement() {
 
         if (!confirmed) return;
 
+        setUpdatingId(category.id);
         setError("");
         setMessage("");
 
@@ -186,6 +163,8 @@ function CategoryManagement() {
         } catch (err) {
             console.error("Lỗi thay đổi trạng thái danh mục:", err);
             setError(getErrorMessage(err));
+        } finally {
+            setUpdatingId(null);
         }
     };
 
@@ -220,6 +199,7 @@ function CategoryManagement() {
                     <button
                         className="add-destination-btn"
                         onClick={openAddForm}
+                        disabled={saving || updatingId !== null || loading}
                     >
                         + Thêm danh mục
                     </button>
@@ -328,6 +308,7 @@ function CategoryManagement() {
                                                         <div className="destination-actions">
                                                             <button
                                                                 className="edit-btn"
+                                                                disabled={saving || updatingId !== null}
                                                                 onClick={() =>
                                                                     openEditForm(category)
                                                                 }
@@ -341,9 +322,8 @@ function CategoryManagement() {
                                                                         ? "hide-btn"
                                                                         : "restore-btn"
                                                                 }
-                                                                onClick={() =>
-                                                                    handleToggleActive(category)
-                                                                }
+                                                                onClick={() => handleToggleActive(category)}
+                                                                disabled={saving || updatingId !== null}
                                                             >
                                                                 {category.is_active
                                                                     ? "Ẩn"
@@ -383,6 +363,7 @@ function CategoryManagement() {
                                 <button
                                     type="button"
                                     onClick={() => setShowForm(false)}
+                                    disabled={saving}
                                     className="close-modal-btn"
                                 >
                                     ×
@@ -476,7 +457,7 @@ function CategoryManagement() {
                                         type="button"
                                         className="cancel-form-btn"
                                         onClick={() => setShowForm(false)}
-                                        disabled={saving}
+                                        disabled={saving || updatingId !== null}
                                     >
                                         Hủy
                                     </button>
@@ -484,7 +465,7 @@ function CategoryManagement() {
                                     <button
                                         type="submit"
                                         className="save-form-btn"
-                                        disabled={saving}
+                                        disabled={saving || updatingId !== null}
                                     >
                                         {saving
                                             ? "Đang lưu..."

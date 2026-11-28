@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { getApiErrorMessage } from "../utils/apiErrors";
 
 function ResetPassword() {
     const [searchParams] = useSearchParams();
@@ -53,10 +54,10 @@ function ResetPassword() {
             }, 2000);
 
         } catch (err) {
-            setError(
-                err.response?.data?.detail ||
+            setError(getApiErrorMessage(
+                err,
                 "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."
-            );
+            ));
         } finally {
             setLoading(false);
         }

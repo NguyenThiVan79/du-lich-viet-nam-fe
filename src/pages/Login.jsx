@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { getApiErrorMessage } from "../utils/apiErrors";
 
 function Login() {
     const { login } = useAuth();
@@ -17,7 +18,7 @@ function Login() {
         setLoading(true);
 
         try {
-            const response = await login(email, password);
+            const response = await login(email.trim(), password);
 
             if (response.user.role === "admin") {
                 navigate("/admin");
@@ -25,10 +26,7 @@ function Login() {
                 navigate("/");
             }
         } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Đăng nhập thất bại"
-            );
+            setError(getApiErrorMessage(err, "Đăng nhập thất bại"));
         } finally {
             setLoading(false);
         }
@@ -63,6 +61,7 @@ function Login() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
+                        maxLength={150}
                         placeholder="Nhập email"
                     />
 

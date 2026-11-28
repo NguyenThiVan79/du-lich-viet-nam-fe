@@ -1,57 +1,36 @@
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { waitForRequest } from "../../utils/requests";
+import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
 
-function getErrorMessage(error) {
-    const detail = error.response?.data?.detail;
-
-    if (typeof detail === "string") return detail;
-
-    if (Array.isArray(detail)) {
-        return detail.map((item) => item.msg).join(", ");
-    }
-
-    return "Đã xảy ra lỗi. Vui lòng thử lại.";
+async function loadUsers(signal, keyword = "", delay = 0) {
+    if (delay) await waitForRequest(delay, signal);
+    const response = await api.get("/admin/users", {
+        params: { search: keyword },
+        signal
+    });
+    return response.data;
 }
 
 function UserManagement() {
-    const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const { data: users, loading, error, setError, reload: fetchUsers } = useAsyncResource(loadUsers, []);
     const [search, setSearch] = useState("");
+    const currentSearch = useRef("");
     const [message, setMessage] = useState("");
-    const [error, setError] = useState("");
     const [updatingId, setUpdatingId] = useState(null);
-
-    const fetchUsers = async (keyword = "") => {
-        setLoading(true);
-        setError("");
-
-        try {
-            const response = await api.get("/admin/users", {
-                params: { search: keyword }
-            });
-
-            setUsers(response.data);
-        } catch (err) {
-            console.error("Lỗi tải danh sách người dùng:", err);
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchUsers();
-    }, []);
 
     const handleSearch = (value) => {
         setSearch(value);
-        fetchUsers(value.trim());
+        currentSearch.current = value.trim();
+        fetchUsers(currentSearch.current, 300);
     };
 
     const handleToggleStatus = async (user) => {
+        if (updatingId !== null) return;
         const action = user.is_active ? "khóa" : "mở khóa";
 
         const confirmed = window.confirm(
@@ -75,7 +54,7 @@ function UserManagement() {
                     : "Đã mở khóa tài khoản người dùng."
             );
 
-            await fetchUsers(search.trim());
+            await fetchUsers(currentSearch.current);
         } catch (err) {
             console.error("Lỗi thay đổi trạng thái tài khoản:", err);
             setError(getErrorMessage(err));
@@ -216,7 +195,7 @@ function UserManagement() {
                                                                     : "restore-btn"
                                                             }
                                                             disabled={
-                                                                updatingId === user.id
+                                                                updatingId !== null
                                                             }
                                                             onClick={() =>
                                                                 handleToggleStatus(user)

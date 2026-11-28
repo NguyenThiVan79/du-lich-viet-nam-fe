@@ -1,35 +1,16 @@
 
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+
+async function loadStatistics(signal) {
+    const response = await api.get("/admin/statistics", { signal });
+    return response.data;
+}
 
 function Statistics() {
-    const [statistics, setStatistics] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-
-    useEffect(() => {
-        const fetchStatistics = async () => {
-            try {
-                setLoading(true);
-                setError("");
-
-                const response = await api.get("/admin/statistics");
-                setStatistics(response.data);
-            } catch (err) {
-                console.error("Lỗi tải thống kê:", err);
-                setError(
-                    err.response?.data?.detail ||
-                    "Không thể tải dữ liệu thống kê. Vui lòng thử lại."
-                );
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchStatistics();
-    }, []);
+    const { data: statistics, loading, error } = useAsyncResource(loadStatistics, null);
 
     const statisticGroups = [
         {

@@ -8,9 +8,12 @@ import {
 
 import { useEffect } from "react";
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 
 import Home from "./pages/Home";
+import DestinationDetail from "./pages/DestinationDetail";
+import CategoryDetail from "./pages/CategoryDetail";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
@@ -60,11 +63,13 @@ function AppContent() {
 
     useEffect(() => {
         loadUser();
-    }, []);
+    }, [loadUser]);
 
     return (
         <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/destinations/:slug" element={<DestinationDetail />} />
+            <Route path="/categories/:slug" element={<CategoryDetail />} />
 
             <Route path="/login" element={<Login />} />
 

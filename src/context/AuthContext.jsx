@@ -1,64 +1,32 @@
-import {
-    createContext,
-    useContext,
-    useState
-} from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import api from "../services/api";
-
-const AuthContext = createContext(null);
+import { AuthContext } from "./authContextValue";
+import { createAuthSession } from "../services/authSession";
+import { advanceAuthVersion, subscribeAuthExpiry } from "../services/authEvents";
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [session] = useState(() => createAuthSession(api, localStorage, advanceAuthVersion));
+    const { user, loading } = useSyncExternalStore(
+        session.subscribe, session.getSnapshot, session.getSnapshot
+    );
+    const { login, register, logout, loadUser } = session;
 
-    // Kiểm tra token khi mở website
-    async function loadUser() {
-        const token = localStorage.getItem("access_token");
-
-        if (!token) {
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const response = await api.get("/auth/me");
-            setUser(response.data);
-        } catch (error) {
-            localStorage.removeItem("access_token");
-            setUser(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    // Đăng nhập
-    async function login(email, password) {
-        const response = await api.post("/auth/login", {
-            email,
-            password
-        });
-
-        localStorage.setItem(
-            "access_token",
-            response.data.access_token
-        );
-
-        setUser(response.data.user);
-
-        return response.data;
-    }
-
-    // Đăng ký
-    async function register(data) {
-        return await api.post("/auth/register", data);
-    }
-
-    // Đăng xuất
-    function logout() {
-        localStorage.removeItem("access_token");
-        setUser(null);
-    }
+    useEffect(() => {
+        const unsubscribe = subscribeAuthExpiry(session.expire);
+        const syncStorage = (event) => {
+            if (event.key === "access_token" || event.key === null) {
+                advanceAuthVersion();
+                session.loadUser();
+            }
+        };
+        window.addEventListener("storage", syncStorage);
+        return () => {
+            unsubscribe();
+            window.removeEventListener("storage", syncStorage);
+            session.cancelRequests();
+        };
+    }, [session]);
 
     return (
         <AuthContext.Provider
@@ -74,8 +42,4 @@ export function AuthProvider({ children }) {
             {children}
         </AuthContext.Provider>
     );
-}
-
-export function useAuth() {
-    return useContext(AuthContext);
 }

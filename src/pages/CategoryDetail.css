@@ -1,0 +1,202 @@
+.category-detail {
+    --category-primary: #087e83;
+    --category-surface: #eaf5f3;
+    width: 84%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 0 72px;
+}
+
+.category-detail-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 32px;
+    color: #66777a;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.category-detail-breadcrumb a,
+.category-detail-back {
+    color: var(--category-primary);
+}
+
+.category-detail-breadcrumb a:hover,
+.category-detail-back:hover {
+    text-decoration: underline;
+}
+
+.category-detail-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: center;
+    gap: 40px;
+    padding: 40px;
+    border: 1px solid #d9ece8;
+    border-radius: 16px;
+    background: var(--category-surface);
+}
+
+.category-detail-eyebrow {
+    color: var(--category-primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.category-detail-intro h1 {
+    margin: 16px 0 20px;
+    color: #103d42;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.category-detail-intro p {
+    color: #52676a;
+    font-size: 17px;
+    line-height: 1.9;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.category-detail-count {
+    display: inline-block;
+    margin-top: 24px;
+    color: var(--category-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.category-detail-cover,
+.category-detail-art {
+    width: 100%;
+    height: 220px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.category-detail-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(120deg, #103d42, #087e83);
+    color: #a6e9d3;
+    font-size: 88px;
+}
+
+.category-detail-destinations {
+    margin-top: 48px;
+}
+
+.category-detail-destinations > h2 {
+    margin-bottom: 28px;
+    color: #103d42;
+    font-size: 26px;
+    line-height: 1.5;
+}
+
+.category-detail .destination-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.category-destination-link {
+    display: block;
+    height: 100%;
+}
+
+.category-destination-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 220px;
+    background: var(--category-surface);
+    color: var(--category-primary);
+    font-size: 48px;
+}
+
+.category-detail .destination-info {
+    overflow-wrap: anywhere;
+}
+
+.category-detail .destination-info p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.category-detail .category-destination-more {
+    display: inline-block;
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+.category-detail-back {
+    display: inline-block;
+    margin-top: 36px;
+    font-weight: 600;
+}
+
+.category-detail-state,
+.category-detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 48px 20px;
+    text-align: center;
+    line-height: 1.8;
+}
+
+.category-detail-state {
+    min-height: 50vh;
+}
+
+.category-detail-empty {
+    border-radius: 12px;
+    background: var(--category-surface);
+    color: #52676a;
+}
+
+.category-detail :focus-visible,
+.category-card:focus-visible {
+    outline: 3px solid #087e83;
+    outline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+    .category-detail-intro {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .category-detail .destination-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .category-detail {
+        width: calc(100% - 40px);
+        padding-top: 24px;
+    }
+
+    .category-detail-intro {
+        padding: 24px;
+    }
+
+    .category-detail-intro p {
+        font-size: 16px;
+    }
+
+    .category-detail .destination-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .category-detail-destinations > h2 {
+        font-size: 22px;
+    }
+}

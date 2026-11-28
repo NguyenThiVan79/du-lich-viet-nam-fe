@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
+import { getApiErrorMessage } from "../utils/apiErrors";
 
 function ForgotPassword() {
     const [email, setEmail] = useState("");
@@ -27,15 +28,7 @@ function ForgotPassword() {
             setMessage(response.data.message);
 
         } catch (err) {
-            const detail = err.response?.data?.detail;
-
-            if (Array.isArray(detail)) {
-                setError("Email không hợp lệ. Vui lòng kiểm tra lại.");
-            } else {
-                setError(
-                    detail || "Không thể gửi yêu cầu. Vui lòng thử lại."
-                );
-            }
+            setError(getApiErrorMessage(err, "Không thể gửi yêu cầu. Vui lòng thử lại."));
         } finally {
             setLoading(false);
         }
@@ -89,6 +82,7 @@ function ForgotPassword() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
+                        maxLength={150}
                         placeholder="Nhập email đã đăng ký"
                         disabled={loading}
                     />

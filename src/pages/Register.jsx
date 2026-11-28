@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { getApiErrorMessage } from "../utils/apiErrors";
 
 function Register() {
     const { register } = useAuth();
@@ -28,6 +29,33 @@ function Register() {
         e.preventDefault();
         setError("");
 
+        const data = {
+            full_name: form.full_name.trim(),
+            username: form.username.trim(),
+            email: form.email.trim(),
+            password: form.password
+        };
+
+        if (data.full_name.length < 2 || data.full_name.length > 100) {
+            setError("Họ tên phải có từ 2 đến 100 ký tự.");
+            return;
+        }
+
+        if (data.username.length < 3 || data.username.length > 50) {
+            setError("Tên đăng nhập phải có từ 3 đến 50 ký tự.");
+            return;
+        }
+
+        if (!data.email || data.email.length > 150) {
+            setError("Email không được để trống hoặc vượt quá 150 ký tự.");
+            return;
+        }
+
+        if (data.password.length < 8 || data.password.length > 128) {
+            setError("Mật khẩu phải có từ 8 đến 128 ký tự.");
+            return;
+        }
+
         if (form.password !== form.confirm_password) {
             setError("Mật khẩu nhập lại không khớp");
             return;
@@ -36,21 +64,13 @@ function Register() {
         setLoading(true);
 
         try {
-            await register({
-                full_name: form.full_name,
-                username: form.username,
-                email: form.email,
-                password: form.password
-            });
+            await register(data);
 
             alert("Đăng ký thành công! Hãy đăng nhập.");
             navigate("/login");
 
         } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Đăng ký thất bại"
-            );
+            setError(getApiErrorMessage(err, "Đăng ký thất bại"));
         } finally {
             setLoading(false);
         }
@@ -85,6 +105,8 @@ function Register() {
                         value={form.full_name}
                         onChange={handleChange}
                         required
+                        minLength={2}
+                        maxLength={100}
                         placeholder="Nhập họ và tên"
                     />
 
@@ -95,6 +117,7 @@ function Register() {
                         onChange={handleChange}
                         required
                         minLength={3}
+                        maxLength={50}
                         placeholder="Nhập tên đăng nhập"
                     />
 
@@ -105,6 +128,7 @@ function Register() {
                         value={form.email}
                         onChange={handleChange}
                         required
+                        maxLength={150}
                         placeholder="example@gmail.com"
                     />
 
@@ -116,6 +140,7 @@ function Register() {
                         onChange={handleChange}
                         required
                         minLength={8}
+                        maxLength={128}
                         placeholder="Tối thiểu 8 ký tự"
                     />
 
@@ -126,6 +151,8 @@ function Register() {
                         value={form.confirm_password}
                         onChange={handleChange}
                         required
+                        minLength={8}
+                        maxLength={128}
                         placeholder="Nhập lại mật khẩu"
                     />
 
