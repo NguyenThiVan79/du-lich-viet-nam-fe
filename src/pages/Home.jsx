@@ -112,10 +112,15 @@ function Home() {
                                         key={place.id}
                                     >
                                         {place.image && (
-                                            <img
-                                                src={place.image}
-                                                alt={place.name}
-                                            />
+                                            <Link
+                                                className="destination-image-link"
+                                                to={`/destinations/${encodeURIComponent(place.slug)}`}
+                                            >
+                                                <img
+                                                    src={place.image}
+                                                    alt={place.name}
+                                                />
+                                            </Link>
                                         )}
 
                                         <div className="destination-info">

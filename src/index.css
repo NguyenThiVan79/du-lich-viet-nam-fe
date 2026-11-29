@@ -253,6 +253,15 @@ button {
     transform: translateY(-6px);
 }
 
+.destination-image-link {
+    display: block;
+}
+
+.destination-image-link:focus-visible {
+    outline: 3px solid #087e83;
+    outline-offset: -3px;
+}
+
 .destination-card img {
     width: 100%;
     height: 220px;

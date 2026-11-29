@@ -15,6 +15,7 @@ function Footer() {
                     <p>Trang chủ</p>
                     <p>Địa điểm du lịch</p>
                     <p>Danh mục</p>
+                    <p><a href="/image-credits.html">Nguồn ảnh du lịch</a></p>
                 </div>
 
                 <div>

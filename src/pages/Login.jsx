@@ -18,13 +18,8 @@ function Login() {
         setLoading(true);
 
         try {
-            const response = await login(email.trim(), password);
-
-            if (response.user.role === "admin") {
-                navigate("/admin");
-            } else {
-                navigate("/");
-            }
+            await login(email.trim(), password);
+            navigate("/");
         } catch (err) {
             setError(getApiErrorMessage(err, "Đăng nhập thất bại"));
         } finally {
