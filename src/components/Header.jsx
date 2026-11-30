@@ -23,10 +23,10 @@ function Header() {
                 <a href="/#about">Giới thiệu</a>
             </nav>
 
-            <div className="header-actions">
+            <div className={`header-actions${user?.role === "admin" ? " header-actions-admin" : ""}`}>
                 {user ? (
                     <>
-                        <Link to="/profile" className="user-name">
+                        <Link to="/profile" className="user-name" title={`Xin chào, ${user.full_name}`}>
                             Xin chào, {user.full_name}
                         </Link>
 

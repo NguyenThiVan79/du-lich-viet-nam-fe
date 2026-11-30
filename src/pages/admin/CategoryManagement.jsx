@@ -3,13 +3,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
-import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { useAdminList } from "../../hooks/useAdminList";
+import AdminPagination, { AdminFilters } from "../../components/AdminPagination";
+import AdminModal from "../../components/AdminModal";
+import TravelImage from "../../components/TravelImage";
 import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
-
-async function loadCategories(signal) {
-    const response = await api.get("/admin/categories", { signal });
-    return response.data;
-}
 
 const initialForm = {
     name: "",
@@ -32,8 +30,8 @@ function createSlug(value) {
 }
 
 function CategoryManagement() {
-    const { data: categories, loading, error, setError, reload: fetchCategories } = useAsyncResource(loadCategories, []);
-    const [search, setSearch] = useState("");
+    const { data: result, loading, error, setError, reload: fetchCategories, filters, changeFilter } = useAdminList("/admin/categories");
+    const categories = result.items;
     const [message, setMessage] = useState("");
 
     const [showForm, setShowForm] = useState(false);
@@ -42,11 +40,6 @@ function CategoryManagement() {
     const [form, setForm] = useState(initialForm);
 
     const [updatingId, setUpdatingId] = useState(null);
-
-    // Tìm kiếm danh mục
-    const filteredCategories = categories.filter((category) =>
-        category.name.toLowerCase().includes(search.toLowerCase().trim())
-    );
 
     // Mở form thêm
     const openAddForm = () => {
@@ -223,25 +216,19 @@ function CategoryManagement() {
                             <h3>Danh sách danh mục</h3>
 
                             <span>
-                                Tổng số: {categories.length} danh mục
+                                Tổng số: {result.total} danh mục
                             </span>
                         </div>
 
-                        <input
-                            type="text"
-                            placeholder="Tìm kiếm theo tên danh mục..."
-                            value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
-                        />
+                        <AdminFilters filters={filters} onChange={changeFilter} disabled={saving || updatingId !== null}
+                            placeholder="Tìm theo tên hoặc slug danh mục..." />
                     </div>
 
                     {loading ? (
                         <p className="management-loading">
                             Đang tải dữ liệu...
                         </p>
-                    ) : (
+                    ) : error ? <p className="management-loading">Không thể tải danh sách. Vui lòng thử lại.</p> : (
                         <div className="destination-table-wrapper">
                             <table className="destination-table">
                                 <thead>
@@ -255,16 +242,16 @@ function CategoryManagement() {
                                 </thead>
 
                                 <tbody>
-                                    {filteredCategories.length > 0 ? (
-                                        filteredCategories.map(
+                                    {categories.length > 0 ? (
+                                        categories.map(
                                             (category, index) => (
                                                 <tr key={category.id}>
-                                                    <td>{index + 1}</td>
+                                                    <td>{(result.page - 1) * result.page_size + index + 1}</td>
 
                                                     <td>
                                                         <div className="destination-name-cell">
                                                             {category.image ? (
-                                                                <img
+                                                                <TravelImage compact
                                                                     src={category.image}
                                                                     alt={category.name}
                                                                 />
@@ -348,13 +335,14 @@ function CategoryManagement() {
                             </table>
                         </div>
                     )}
+                    {!error && <AdminPagination result={result} loading={loading} disabled={saving || updatingId !== null} onChange={changeFilter} />}
+                    {error && <button className="favorite-button" onClick={() => fetchCategories()}>Thử tải lại danh sách</button>}
                 </section>
 
                 {showForm && (
-                    <div className="destination-modal-overlay">
-                        <div className="destination-modal">
+                    <AdminModal titleId="category-form-title" onClose={() => setShowForm(false)} busy={saving}>
                             <div className="destination-modal-header">
-                                <h2>
+                                <h2 id="category-form-title">
                                     {editingId !== null
                                         ? "Chỉnh sửa danh mục"
                                         : "Thêm danh mục mới"}
@@ -365,12 +353,14 @@ function CategoryManagement() {
                                     onClick={() => setShowForm(false)}
                                     disabled={saving}
                                     className="close-modal-btn"
+                                    aria-label="Đóng form danh mục"
                                 >
                                     ×
                                 </button>
                             </div>
 
                             <form onSubmit={handleSubmit}>
+                                {error && <div className="management-message error" role="alert">{error}</div>}
                                 <div className="destination-form-grid">
                                     <label className="form-full-width">
                                         Tên danh mục *
@@ -475,8 +465,7 @@ function CategoryManagement() {
                                     </button>
                                 </div>
                             </form>
-                        </div>
-                    </div>
+                    </AdminModal>
                 )}
             </main>
         </div>

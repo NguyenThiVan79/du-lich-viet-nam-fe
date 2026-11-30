@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import FavoriteButton from "../components/FavoriteButton";
+import DestinationReviews from "../components/DestinationReviews";
 import api from "../services/api";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import "./DestinationDetail.css";
@@ -87,6 +89,7 @@ function DestinationDetail() {
                                 {destination.is_featured && <span>✦ Điểm đến nổi bật</span>}
                             </div>
                             {destination.description && <p className="detail-summary">{destination.description}</p>}
+                            <FavoriteButton destinationId={destination.id} />
                         </header>
 
                         <DestinationImage key={destination.slug} image={destination.image} name={destination.name} />
@@ -118,6 +121,7 @@ function DestinationDetail() {
                                 <Link className="btn-primary" to="/">Khám phá Việt Nam →</Link>
                             </aside>
                         </div>
+                        <DestinationReviews key={destination.id} destinationId={destination.id} />
                     </>
                 )}
             </main>

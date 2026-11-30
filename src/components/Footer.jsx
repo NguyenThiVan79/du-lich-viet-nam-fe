@@ -12,10 +12,9 @@ function Footer() {
 
                 <div>
                     <h3>Liên kết</h3>
-                    <p>Trang chủ</p>
-                    <p>Địa điểm du lịch</p>
-                    <p>Danh mục</p>
-                    <p><a href="/image-credits.html">Nguồn ảnh du lịch</a></p>
+                    <p><a href="/">Trang chủ</a></p>
+                    <p><a href="/#destinations">Địa điểm du lịch</a></p>
+                    <p><a href="/#categories">Danh mục</a></p>
                 </div>
 
                 <div>

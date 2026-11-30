@@ -73,13 +73,41 @@ export function createAuthSession(api, storage, onSessionChange = () => {}) {
         }
     };
 
+    const updateProfile = async (data) => {
+        const token = storage.getItem("access_token");
+        const userId = snapshot.user?.id;
+        if (!token || !userId) throw new Error("Vui lòng đăng nhập lại.");
+        cancelRequests();
+        const task = requests.start();
+        const response = await api.patch("/users/me", data, { signal: task.signal });
+        if (!task.isCurrent() || storage.getItem("access_token") !== token || snapshot.user?.id !== userId) {
+            throw new DOMException("Request canceled", "AbortError");
+        }
+        publish({ user: response.data, loading: false });
+        return response.data;
+    };
+
+    const changePassword = async (data) => {
+        const token = storage.getItem("access_token");
+        const userId = snapshot.user?.id;
+        if (!token || !userId) throw new Error("Vui lòng đăng nhập lại.");
+        cancelRequests();
+        const task = requests.start();
+        const response = await api.post("/auth/change-password", data, { signal: task.signal });
+        if (!task.isCurrent() || storage.getItem("access_token") !== token || snapshot.user?.id !== userId) {
+            throw new DOMException("Request canceled", "AbortError");
+        }
+        logout();
+        return response.data;
+    };
+
     return {
         getSnapshot: () => snapshot,
         subscribe(listener) {
             listeners.add(listener);
             return () => listeners.delete(listener);
         },
-        loadUser, login, logout, expire, cancelRequests,
+        loadUser, login, logout, expire, cancelRequests, updateProfile, changePassword,
         register: (data) => api.post("/auth/register", data, { skipAuth: true }),
     };
 }

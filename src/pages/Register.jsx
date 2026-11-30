@@ -99,8 +99,10 @@ function Register() {
 
                     {error && <div className="error">{error}</div>}
 
-                    <label>Họ và tên</label>
+                    <label htmlFor="register-name">Họ và tên</label>
                     <input
+                        id="register-name"
+                        autoComplete="name"
                         name="full_name"
                         value={form.full_name}
                         onChange={handleChange}
@@ -110,8 +112,10 @@ function Register() {
                         placeholder="Nhập họ và tên"
                     />
 
-                    <label>Tên đăng nhập</label>
+                    <label htmlFor="register-username">Tên đăng nhập</label>
                     <input
+                        id="register-username"
+                        autoComplete="username"
                         name="username"
                         value={form.username}
                         onChange={handleChange}
@@ -121,8 +125,10 @@ function Register() {
                         placeholder="Nhập tên đăng nhập"
                     />
 
-                    <label>Email</label>
+                    <label htmlFor="register-email">Email</label>
                     <input
+                        id="register-email"
+                        autoComplete="email"
                         type="email"
                         name="email"
                         value={form.email}
@@ -132,8 +138,10 @@ function Register() {
                         placeholder="example@gmail.com"
                     />
 
-                    <label>Mật khẩu</label>
+                    <label htmlFor="register-password">Mật khẩu</label>
                     <input
+                        id="register-password"
+                        autoComplete="new-password"
                         type="password"
                         name="password"
                         value={form.password}
@@ -144,8 +152,10 @@ function Register() {
                         placeholder="Tối thiểu 8 ký tự"
                     />
 
-                    <label>Nhập lại mật khẩu</label>
+                    <label htmlFor="register-confirm-password">Nhập lại mật khẩu</label>
                     <input
+                        id="register-confirm-password"
+                        autoComplete="new-password"
                         type="password"
                         name="confirm_password"
                         value={form.confirm_password}

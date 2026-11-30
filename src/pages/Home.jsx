@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import TravelImage from "../components/TravelImage";
 import api from "../services/api";
 import { useAsyncResource } from "../hooks/useAsyncResource";
 import { useAuth } from "../context/useAuth";
@@ -111,17 +112,16 @@ function Home() {
                                         className="destination-card"
                                         key={place.id}
                                     >
-                                        {place.image && (
                                             <Link
                                                 className="destination-image-link"
                                                 to={`/destinations/${encodeURIComponent(place.slug)}`}
                                             >
-                                                <img
+                                                <TravelImage
                                                     src={place.image}
                                                     alt={place.name}
+                                                    loading="lazy"
                                                 />
                                             </Link>
-                                        )}
 
                                         <div className="destination-info">
                                             <span>

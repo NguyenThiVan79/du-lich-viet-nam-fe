@@ -1,0 +1,16 @@
+.admin-list-filters { display: flex; flex: 1; min-width: 0; align-items: end; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.admin-list-filters label, .admin-pagination label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #24484b; }
+.admin-list-filters select, .admin-pagination select { border: 1px solid #a4bdb9; border-radius: 7px; background: white; padding: 10px; font: inherit; max-width: 230px; }
+.admin-pagination { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; border-top: 1px solid #e3eeec; }
+.admin-pagination p { margin-right: auto; color: #52676a; }
+.admin-pagination nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.admin-pagination button { padding: 9px 12px; font: inherit; border: 1px solid #c8dcd7; border-radius: 7px; background: white; color: #087e83; cursor: pointer; }
+.admin-pagination button[aria-current="page"] { background: #087e83; color: white; }
+.admin-pagination button:disabled { opacity: .5; cursor: default; }
+.admin-pagination :focus-visible, .admin-list-filters :focus-visible { outline: 3px solid #087e83; outline-offset: 3px; }
+@media (max-width: 700px) {
+    .admin-list-filters { width: 100%; justify-content: flex-start; }
+    .admin-list-filters input { max-width: 100%; }
+    .admin-pagination { align-items: flex-start; }
+    .admin-pagination nav { width: 100%; }
+}

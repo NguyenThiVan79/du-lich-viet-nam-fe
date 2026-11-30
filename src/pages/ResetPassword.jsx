@@ -135,8 +135,10 @@ function ResetPassword() {
                         </div>
                     )}
 
-                    <label>Mật khẩu mới</label>
+                    <label htmlFor="reset-password">Mật khẩu mới</label>
                     <input
+                        id="reset-password"
+                        autoComplete="new-password"
                         type="password"
                         value={newPassword}
                         onChange={(e) =>
@@ -149,8 +151,10 @@ function ResetPassword() {
                         disabled={loading}
                     />
 
-                    <label>Nhập lại mật khẩu mới</label>
+                    <label htmlFor="reset-confirm-password">Nhập lại mật khẩu mới</label>
                     <input
+                        id="reset-confirm-password"
+                        autoComplete="new-password"
                         type="password"
                         value={confirmPassword}
                         onChange={(e) =>

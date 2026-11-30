@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
     const { user, loading } = useSyncExternalStore(
         session.subscribe, session.getSnapshot, session.getSnapshot
     );
-    const { login, register, logout, loadUser } = session;
+    const { login, register, logout, loadUser, updateProfile, changePassword } = session;
 
     useEffect(() => {
         const unsubscribe = subscribeAuthExpiry(session.expire);
@@ -36,7 +36,9 @@ export function AuthProvider({ children }) {
                 login,
                 register,
                 logout,
-                loadUser
+                loadUser,
+                updateProfile,
+                changePassword
             }}
         >
             {children}

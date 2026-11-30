@@ -10,19 +10,12 @@ function AdminDashboard() {
             minHeight: "100vh",
             background: "#f5f7fa"
         }}>
-            <header style={{
-                background: "#ffffff",
-                padding: "20px 40px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.08)"
-            }}>
+            <header className="admin-dashboard-header">
                 <h2 style={{ color: "#008B96", margin: 0 }}>
                     DU LỊCH VIỆT NAM
                 </h2>
 
-                <div>
+                <div className="admin-dashboard-account">
                     <span>
                         Xin chào, {user?.full_name}
                     </span>
@@ -30,7 +23,6 @@ function AdminDashboard() {
                     <button
                         onClick={logout}
                         style={{
-                            marginLeft: "20px",
                             padding: "10px 16px",
                             border: "none",
                             borderRadius: "6px",
@@ -44,7 +36,7 @@ function AdminDashboard() {
                 </div>
             </header>
 
-            <main style={{ padding: "40px" }}>
+            <main className="admin-dashboard-main">
                 <h1>Trang quản trị Admin</h1>
 
                 <p style={{ color: "#666", lineHeight: "1.8" }}>
@@ -95,6 +87,11 @@ function AdminDashboard() {
                     >
                         <h3>Quản lý người dùng</h3>
                         <p>Xem danh sách, tìm kiếm và quản lý tài khoản người dùng.</p>
+                    </Link>
+
+                    <Link to="/admin/reviews" className="admin-card">
+                        <h3>Quản lý đánh giá</h3>
+                        <p>Xem, ẩn và hiển thị lại đánh giá địa điểm.</p>
                     </Link>
 
                   <Link

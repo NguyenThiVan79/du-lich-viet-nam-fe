@@ -1,33 +1,17 @@
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
-import { useAsyncResource } from "../../hooks/useAsyncResource";
-import { waitForRequest } from "../../utils/requests";
+import { useAdminList } from "../../hooks/useAdminList";
+import AdminPagination, { AdminFilters } from "../../components/AdminPagination";
 import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
 
-async function loadUsers(signal, keyword = "", delay = 0) {
-    if (delay) await waitForRequest(delay, signal);
-    const response = await api.get("/admin/users", {
-        params: { search: keyword },
-        signal
-    });
-    return response.data;
-}
-
 function UserManagement() {
-    const { data: users, loading, error, setError, reload: fetchUsers } = useAsyncResource(loadUsers, []);
-    const [search, setSearch] = useState("");
-    const currentSearch = useRef("");
+    const { data: result, loading, error, setError, reload: fetchUsers, filters, changeFilter } = useAdminList("/admin/users");
+    const users = result.items;
     const [message, setMessage] = useState("");
     const [updatingId, setUpdatingId] = useState(null);
-
-    const handleSearch = (value) => {
-        setSearch(value);
-        currentSearch.current = value.trim();
-        fetchUsers(currentSearch.current, 300);
-    };
 
     const handleToggleStatus = async (user) => {
         if (updatingId !== null) return;
@@ -54,7 +38,7 @@ function UserManagement() {
                     : "Đã mở khóa tài khoản người dùng."
             );
 
-            await fetchUsers(currentSearch.current);
+            await fetchUsers();
         } catch (err) {
             console.error("Lỗi thay đổi trạng thái tài khoản:", err);
             setError(getErrorMessage(err));
@@ -109,25 +93,20 @@ function UserManagement() {
                         <div>
                             <h3>Danh sách người dùng</h3>
                             <span>
-                                Tổng số: {users.length} tài khoản
+                                Tổng số: {result.total} tài khoản
                             </span>
                         </div>
 
-                        <input
-                            type="text"
+                        <AdminFilters filters={filters} onChange={changeFilter} disabled={updatingId !== null}
                             placeholder="Tìm theo họ tên, username hoặc email..."
-                            value={search}
-                            onChange={(event) =>
-                                handleSearch(event.target.value)
-                            }
-                        />
+                            fields={[{ key: "role", label: "Vai trò", options: [{ value: "user", label: "User" }, { value: "admin", label: "Admin" }] }]} />
                     </div>
 
                     {loading ? (
                         <p className="management-loading">
                             Đang tải dữ liệu...
                         </p>
-                    ) : (
+                    ) : error ? <p className="management-loading">Không thể tải danh sách. Vui lòng thử lại.</p> : (
                         <div className="destination-table-wrapper">
                             <table className="destination-table">
                                 <thead>
@@ -225,6 +204,8 @@ function UserManagement() {
                             </table>
                         </div>
                     )}
+                    {!error && <AdminPagination result={result} loading={loading} disabled={updatingId !== null} onChange={changeFilter} />}
+                    {error && <button className="favorite-button" onClick={() => fetchUsers()}>Thử tải lại danh sách</button>}
                 </section>
             </main>
         </div>

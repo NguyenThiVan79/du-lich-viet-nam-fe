@@ -17,6 +17,105 @@ function deferred() {
     return { promise, resolve, reject };
 }
 
+test("profile update publishes current account data without replacing the token", async () => {
+    const local = storage();
+    const updated = { id: 1, full_name: "New Name", username: "updated" };
+    const session = createAuthSession({
+        get: async () => ({ data: { id: 1, full_name: "Old Name" } }),
+        patch: async (path, data) => {
+            assert.equal(path, "/users/me");
+            assert.deepEqual(data, { full_name: "New Name", username: "updated" });
+            return { data: updated };
+        },
+    }, local);
+    await session.loadUser();
+    await session.updateProfile({ full_name: "New Name", username: "updated" });
+    assert.deepEqual(session.getSnapshot(), { user: updated, loading: false });
+    assert.equal(local.getItem("access_token"), "old-token");
+});
+
+test("late profile update cannot restore a logged-out account", async () => {
+    const response = deferred();
+    const session = createAuthSession({
+        get: async () => ({ data: { id: 1 } }), patch: () => response.promise,
+    }, storage());
+    await session.loadUser();
+    const update = session.updateProfile({ full_name: "New Name" });
+    session.logout();
+    response.resolve({ data: { id: 1, full_name: "New Name" } });
+    await assert.rejects(update, { name: "AbortError" });
+    assert.deepEqual(session.getSnapshot(), { user: null, loading: false });
+});
+
+test("profile conflict preserves existing account information", async () => {
+    const original = { id: 1, username: "original" };
+    const session = createAuthSession({
+        get: async () => ({ data: original }),
+        patch: async () => { throw { response: { status: 409 } }; },
+    }, storage());
+    await session.loadUser();
+    await assert.rejects(session.updateProfile({ username: "taken" }));
+    assert.deepEqual(session.getSnapshot().user, original);
+});
+
+test("password change clears the current session only after a successful response", async () => {
+    const local = storage();
+    const response = deferred();
+    const payload = { current_password: "OldPassword123!", new_password: "NewPassword123!", confirm_password: "NewPassword123!" };
+    const session = createAuthSession({
+        get: async () => ({ data: { id: 1 } }),
+        post: (path, data) => {
+            assert.equal(path, "/auth/change-password");
+            assert.deepEqual(data, payload);
+            return response.promise;
+        },
+    }, local);
+    await session.loadUser();
+    const changing = session.changePassword(payload);
+    assert.equal(session.getSnapshot().user.id, 1);
+    assert.equal(local.getItem("access_token"), "old-token");
+    response.resolve({ data: { message: "Password changed" } });
+    assert.deepEqual(await changing, { message: "Password changed" });
+    assert.deepEqual(session.getSnapshot(), { user: null, loading: false });
+    assert.equal(local.getItem("access_token"), null);
+});
+
+test("wrong current password keeps the session available for a retry", async () => {
+    const local = storage();
+    const session = createAuthSession({
+        get: async () => ({ data: { id: 1 } }),
+        post: async () => { throw { response: { status: 400 } }; },
+    }, local);
+    await session.loadUser();
+    await assert.rejects(session.changePassword({ current_password: "wrong" }));
+    assert.equal(session.getSnapshot().user.id, 1);
+    assert.equal(local.getItem("access_token"), "old-token");
+});
+
+test("a late password change response cannot sign out a newly logged in account", async () => {
+    const local = storage();
+    const response = deferred();
+    const session = createAuthSession({
+        get: async () => ({ data: { id: 1 } }),
+        post: (path) => path === "/auth/change-password" ? response.promise
+            : Promise.resolve({ data: { access_token: "new-token", user: { id: 2 } } }),
+    }, local);
+    await session.loadUser();
+    const changing = session.changePassword({ current_password: "OldPassword123!" });
+    await session.login("new@example.com", "AnotherPassword123!");
+    response.resolve({ data: { message: "Password changed" } });
+    await assert.rejects(changing, { name: "AbortError" });
+    assert.equal(local.getItem("access_token"), "new-token");
+    assert.equal(session.getSnapshot().user.id, 2);
+});
+
+test("password change requires a signed in account", async () => {
+    let called = false;
+    const session = createAuthSession({ post: async () => { called = true; } }, storage(null));
+    await assert.rejects(session.changePassword({}));
+    assert.equal(called, false);
+});
+
 test("late account response cannot restore a logged-out user", async () => {
     const response = deferred(), local = storage();
     const session = createAuthSession({ get: () => response.promise }, local);

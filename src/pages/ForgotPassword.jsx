@@ -75,9 +75,11 @@ function ForgotPassword() {
                         </div>
                     )}
 
-                    <label>Địa chỉ Email</label>
+                    <label htmlFor="forgot-email">Địa chỉ Email</label>
 
                     <input
+                        id="forgot-email"
+                        autoComplete="email"
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}

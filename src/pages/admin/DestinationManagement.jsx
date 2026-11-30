@@ -4,17 +4,19 @@ import { Link } from "react-router-dom";
 import api from "../../services/api";
 import "./DestinationManagement.css";
 import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { useAdminList } from "../../hooks/useAdminList";
+import AdminPagination, { AdminFilters } from "../../components/AdminPagination";
+import AdminModal from "../../components/AdminModal";
+import TravelImage from "../../components/TravelImage";
 import { getApiErrorMessage as getErrorMessage } from "../../utils/apiErrors";
 
 async function loadDestinationData(signal) {
-    const [destinationRes, categoryRes, provinceRes] = await Promise.all([
-        api.get("/admin/destinations", { signal }),
-        api.get("/admin/categories", { signal }),
+    const [categoryRes, provinceRes] = await Promise.all([
+        api.get("/admin/category-options", { signal }),
         api.get("/provinces", { signal }),
     ]);
 
     return {
-        destinations: destinationRes.data,
         categories: categoryRes.data,
         provinces: provinceRes.data,
     };
@@ -45,11 +47,16 @@ function createSlug(value) {
 }
 
 function DestinationManagement() {
-    const { data, loading, error, setError, reload: fetchData } = useAsyncResource(loadDestinationData, {
-        destinations: [], categories: [], provinces: [],
+    const list = useAdminList("/admin/destinations");
+    const options = useAsyncResource(loadDestinationData, {
+        categories: [], provinces: [],
     });
-    const { destinations, categories, provinces } = data;
-    const [search, setSearch] = useState("");
+    const { data: result, setError, filters, changeFilter } = list;
+    const destinations = result.items;
+    const { categories, provinces } = options.data;
+    const loading = list.loading || options.loading;
+    const error = list.error || options.error;
+    const fetchData = () => Promise.all([list.reload(), options.reload()]);
     const [message, setMessage] = useState("");
 
     const [showForm, setShowForm] = useState(false);
@@ -58,10 +65,6 @@ function DestinationManagement() {
     const [form, setForm] = useState(initialForm);
 
     const [updatingId, setUpdatingId] = useState(null);
-
-    const filteredDestinations = destinations.filter((place) =>
-        place.name.toLowerCase().includes(search.toLowerCase().trim())
-    );
 
     const openAddForm = () => {
         setEditingId(null);
@@ -251,25 +254,24 @@ function DestinationManagement() {
                         <div>
                             <h3>Danh sách địa điểm</h3>
                             <span>
-                                Tổng số: {destinations.length} địa điểm
+                                Tổng số: {result.total} địa điểm
                             </span>
                         </div>
 
-                        <input
-                            type="text"
-                            placeholder="Tìm kiếm theo tên địa điểm..."
-                            value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
-                        />
+                        <AdminFilters filters={filters} onChange={changeFilter} disabled={saving || updatingId !== null || options.loading}
+                            placeholder="Tìm theo tên, slug hoặc địa chỉ..."
+                            fields={[
+                                { key: "category_id", label: "Danh mục", options: categories.map((item) => ({ value: item.id, label: item.name })) },
+                                { key: "province_id", label: "Tỉnh / thành", options: provinces.map((item) => ({ value: item.id, label: item.name })) },
+                                { key: "is_featured", label: "Nổi bật", options: [{ value: "true", label: "Nổi bật" }, { value: "false", label: "Khác" }] },
+                            ]} />
                     </div>
 
                     {loading ? (
                         <p className="management-loading">
                             Đang tải dữ liệu...
                         </p>
-                    ) : (
+                    ) : error ? <p className="management-loading">Không thể tải danh sách. Vui lòng thử lại.</p> : (
                         <div className="destination-table-wrapper">
                             <table className="destination-table">
                                 <thead>
@@ -284,16 +286,16 @@ function DestinationManagement() {
                                 </thead>
 
                                 <tbody>
-                                    {filteredDestinations.length > 0 ? (
-                                        filteredDestinations.map(
+                                    {destinations.length > 0 ? (
+                                        destinations.map(
                                             (place, index) => (
                                                 <tr key={place.id}>
-                                                    <td>{index + 1}</td>
+                                                    <td>{(result.page - 1) * result.page_size + index + 1}</td>
 
                                                     <td>
                                                         <div className="destination-name-cell">
                                                             {place.image ? (
-                                                                <img
+                                                                <TravelImage compact
                                                                     src={place.image}
                                                                     alt={place.name}
                                                                 />
@@ -384,13 +386,14 @@ function DestinationManagement() {
                             </table>
                         </div>
                     )}
+                    {!error && <AdminPagination result={result} loading={loading} disabled={saving || updatingId !== null} onChange={changeFilter} />}
+                    {error && <button className="favorite-button" onClick={fetchData}>Thử tải lại danh sách</button>}
                 </section>
 
                 {showForm && (
-                    <div className="destination-modal-overlay">
-                        <div className="destination-modal">
+                    <AdminModal titleId="destination-form-title" onClose={() => setShowForm(false)} busy={saving}>
                             <div className="destination-modal-header">
-                                <h2>
+                                <h2 id="destination-form-title">
                                     {editingId !== null
                                         ? "Chỉnh sửa địa điểm"
                                         : "Thêm địa điểm mới"}
@@ -401,12 +404,14 @@ function DestinationManagement() {
                                     onClick={() => setShowForm(false)}
                                     disabled={saving}
                                     className="close-modal-btn"
+                                    aria-label="Đóng form địa điểm"
                                 >
                                     ×
                                 </button>
                             </div>
 
                             <form onSubmit={handleSubmit}>
+                                {error && <div className="management-message error" role="alert">{error}</div>}
                                 <div className="destination-form-grid">
                                     <label>
                                         Tên địa điểm *
@@ -605,8 +610,7 @@ function DestinationManagement() {
                                     </button>
                                 </div>
                             </form>
-                        </div>
-                    </div>
+                    </AdminModal>
                 )}
             </main>
         </div>

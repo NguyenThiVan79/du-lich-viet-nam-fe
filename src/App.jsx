@@ -24,6 +24,7 @@ import DestinationManagement from "./pages/admin/DestinationManagement";
 import CategoryManagement from "./pages/admin/CategoryManagement";
 import UserManagement from "./pages/admin/UserManagement";
 import Statistics from "./pages/admin/Statistics";
+import ReviewManagement from "./pages/admin/ReviewManagement";
 
 function ProtectedRoute({ children }) {
     const { user, loading } = useAuth();
@@ -129,6 +130,7 @@ function AppContent() {
                 }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/admin/reviews" element={<AdminRoute><ReviewManagement /></AdminRoute>} />
 
 
         </Routes>

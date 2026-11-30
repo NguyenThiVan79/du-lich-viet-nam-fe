@@ -1,27 +1,30 @@
 import { useAuth } from "../context/useAuth";
 import { Link } from "react-router-dom";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import FavoriteList from "../components/FavoriteList";
+import ProfileEditor from "../components/ProfileEditor";
+import ChangePassword from "../components/ChangePassword";
 
 function Profile() {
     const { user } = useAuth();
 
     return (
-        <div className="profile-page">
+        <>
+        <Header />
+        <main className="profile-page profile-with-favorites">
             <div className="profile-card">
-                <div className="avatar">
-                    {user?.full_name?.charAt(0).toUpperCase()}
-                </div>
-
-                <h2>Thông tin tài khoản</h2>
-
-                <p><strong>Họ tên:</strong> {user?.full_name}</p>
-                <p><strong>Tên đăng nhập:</strong> {user?.username}</p>
-                <p><strong>Email:</strong> {user?.email}</p>
+                {user && <ProfileEditor key={user.id} user={user} />}
+                {user && <ChangePassword key={`password:${user.id}`} />}
 
                 <Link to="/" className="btn-primary">
                     Về trang chủ
                 </Link>
             </div>
-        </div>
+            {user && <FavoriteList key={user.id} />}
+        </main>
+        <Footer />
+        </>
     );
 }
 

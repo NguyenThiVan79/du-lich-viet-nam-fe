@@ -3,6 +3,7 @@ const fieldNames = {
     username: "Tên đăng nhập",
     email: "Email",
     password: "Mật khẩu",
+    current_password: "Mật khẩu hiện tại",
     new_password: "Mật khẩu mới",
     confirm_password: "Mật khẩu xác nhận",
     token: "Liên kết đặt lại mật khẩu",
@@ -13,6 +14,8 @@ const fieldNames = {
     image: "Đường dẫn hình ảnh",
     is_active: "Trạng thái hiển thị",
     is_featured: "Trạng thái nổi bật",
+    rating: "Số sao",
+    comment: "Nhận xét",
 };
 
 function getValidationMessage(issue) {

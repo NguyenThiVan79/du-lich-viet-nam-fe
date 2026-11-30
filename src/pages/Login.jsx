@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getApiErrorMessage } from "../utils/apiErrors";
 
 function Login() {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -49,9 +50,14 @@ function Login() {
                     <p>Chào mừng bạn đến với Du Lịch Việt Nam.</p>
 
                     {error && <div className="error">{error}</div>}
+                    {location.state?.passwordChanged && <p role="status">
+                        Đổi mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.
+                    </p>}
 
-                    <label>Email</label>
+                    <label htmlFor="login-email">Email</label>
                     <input
+                        id="login-email"
+                        autoComplete="email"
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -62,7 +68,7 @@ function Login() {
 
 
                     <div className="password-label-row">
-                        <label>Mật khẩu</label>
+                        <label htmlFor="login-password">Mật khẩu</label>
 
                         <Link
                             to="/forgot-password"
@@ -73,6 +79,8 @@ function Login() {
                     </div>
 
                     <input
+                        id="login-password"
+                        autoComplete="current-password"
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
